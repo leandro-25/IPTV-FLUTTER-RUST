@@ -1,0 +1,1 @@
+export 'embed_player_stub.dart' if (dart.library.html) 'embed_player_web.dart';

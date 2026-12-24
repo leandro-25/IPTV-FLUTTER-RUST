@@ -1,0 +1,44 @@
+# Flutter/Dart
+frontend/.dart_tool/
+frontend/.flutter-plugins
+frontend/.flutter-plugins-dependencies
+frontend/.packages
+frontend/build/
+frontend/.idea/
+frontend/*.iml
+frontend/coverage/
+frontend/.pub-cache/
+frontend/pubspec.lock
+frontend/local.properties
+frontend/android/.gradle/
+frontend/android/build/
+frontend/android/app/build/
+frontend/ios/Pods/
+frontend/macos/Pods/
+frontend/linux/flutter/ephemeral/
+frontend/windows/flutter/ephemeral/
+frontend/android/local.properties
+
+# Rust/Cargo
+backend/target/
+backend/Cargo.lock
+
+# Python
+__pycache__/
+*.pyc
+spa_server.log
+backend/backend.log
+
+# IDE / editors
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Logs
+*.log
