@@ -3,6 +3,8 @@ import 'dart:ui_web' as ui_web;
 
 import 'package:flutter/material.dart';
 
+final _logoCache = <String, html.ImageElement>{};
+
 class LogoImage extends StatefulWidget {
   final String? url;
   final double? width;
@@ -47,17 +49,17 @@ class _LogoImageWebState extends State<LogoImage> {
       return;
     }
     final vt = 'logo-img-${url.hashCode}';
-    // Register factory once per unique url.
+    final img = _logoCache.putIfAbsent(url, () {
+      final el = html.ImageElement()
+        ..src = url
+        ..style.width = '100%'
+        ..style.height = '100%'
+        ..style.objectFit = _cssFit(widget.fit)
+        ..setAttribute('referrerpolicy', 'no-referrer');
+      return el;
+    });
     try {
-      ui_web.platformViewRegistry.registerViewFactory(vt, (int viewId) {
-        final img = html.ImageElement()
-          ..src = url
-          ..style.width = '100%'
-          ..style.height = '100%'
-          ..style.objectFit = _cssFit(widget.fit)
-          ..setAttribute('referrerpolicy', 'no-referrer');
-        return img;
-      });
+      ui_web.platformViewRegistry.registerViewFactory(vt, (int viewId) => img);
     } catch (_) {
       // already registered
     }

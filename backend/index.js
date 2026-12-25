@@ -249,8 +249,10 @@ async function buildFilteredM3u(text) {
 }
 
 async function handleM3u() {
+  const url = new URL(req.url);
+  const force = url.searchParams.get("refresh") === "1";
   const now = Date.now();
-  if (cachedM3uText && (now - cachedM3uAt) < M3U_CACHE_TTL) {
+  if (!force && cachedM3uText && (now - cachedM3uAt) < M3U_CACHE_TTL) {
     // Dispara verificacao se status estiver velho, usando texto original cacheado.
     if (cachedM3uOriginal && !statusRunning && (now - channelStatusAt) > STATUS_TTL) {
       verifyChannels(parseM3uEntries(cachedM3uOriginal)).catch(() => {});
@@ -367,17 +369,17 @@ async function handleExtractVideo(req) {
     const res = await fetch(embedUrl, { headers: { "User-Agent": "Mozilla/5.0", "Referer": POBRE + "/" } });
     const cookie = res.headers.get("set-cookie") || "";
     const html = await res.text();
-    const m = html.match(/<script>\\s*MDCore\\.ref.*?eval\\(function.*?<\\/script>/s);
+    const m = html.match(/<script>\s*MDCore\.ref.*?eval\(function.*?<\/script>/s);
     if (!m) {
       return new Response(JSON.stringify({ directUrl: null, reason: "no compatible server" }), { headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" } });
     }
     const script = m[0];
     // Extrai a URL direta por regex, sem executar codigo remoto.
     let wurl = null;
-    const urlMatch = script.match(/https?:\\/\\/[^"'\\s]+\\.(?:mp4|m3u8|webm|mkv)(?:\\?[^"'\\s]*)?/i);
+    const urlMatch = script.match(/https?:\/\/[^"'\s]+\.(?:mp4|m3u8|webm|mkv)(?:\?[^"'\s]*)?/i);
     if (urlMatch) wurl = urlMatch[0];
     if (!wurl) {
-      const wurlMatch = script.match(/wurl\\s*[:=]\\s*["']([^"']+)["']/i);
+      const wurlMatch = script.match(/wurl\s*[:=]\s*["']([^"']+)["']/i);
       if (wurlMatch) wurl = wurlMatch[1];
     }
     if (!wurl) {
