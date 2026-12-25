@@ -17,7 +17,15 @@ if errorlevel 1 (
 )
 
 start "IPTV Backend" cmd /k "cd /d ""%~dp0backend"" && ""%BUN%"" index.js"
-start "IPTV Web" cmd /k "cd /d ""%~dp0"" && python spa_server.py"
+
+set "PY=python"
+where python >nul 2>nul
+if errorlevel 1 (
+  echo [AVISO] python nao encontrado no PATH. O servidor web SPA nao sera iniciado.
+  echo Instale o Python ou inicie manualmente: python spa_server.py
+) else (
+  start "IPTV Web" cmd /k "cd /d ""%~dp0"" && python spa_server.py"
+)
 
 timeout /t 2 >nul
 start "" "http://127.0.0.1:8093"
