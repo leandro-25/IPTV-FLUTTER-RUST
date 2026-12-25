@@ -33,6 +33,7 @@ class _MoviePlayerScreenState extends ConsumerState<MoviePlayerScreen> {
   bool _loading = true;
   String? _directUrl;
   bool _extracting = false;
+  int _requestId = 0;
 
   // Current episode
   late String _episodeId;
@@ -89,9 +90,11 @@ class _MoviePlayerScreenState extends ConsumerState<MoviePlayerScreen> {
   }
 
   Future<void> _load() async {
+    final myId = ++_requestId;
     _servers.clear();
     try {
       final data = await ref.read(channelRepositoryProvider).fetchPlayerData(_episodeId);
+      if (_requestId != myId) return;
       final players = (data['players'] as List).cast<Map<String, dynamic>>();
       final audio = (data['current_audio'] ?? 'Dublado').toString();
       final serversStr = audio.toLowerCase().contains('leg')
@@ -109,6 +112,7 @@ class _MoviePlayerScreenState extends ConsumerState<MoviePlayerScreen> {
         'Streamtape': 'streamtape',
       };
       for (final p in players) {
+        if (_requestId != myId) return;
         final key = labelToKey[p['label']];
         if (key == null) continue;
         final val = serverMap[key];
@@ -123,35 +127,42 @@ class _MoviePlayerScreenState extends ConsumerState<MoviePlayerScreen> {
       final mixIdx = _servers.indexWhere((s) => (s['label'] ?? '').toLowerCase().contains('mixdrop'));
       if (mixIdx >= 0) _selectedIndex = mixIdx;
       setState(() { _loading = false; });
-      _tryExtract();
+      _tryExtract(myId: myId);
     } catch (e) {
+      if (_requestId != myId) return;
       setState(() { _error = 'Erro: $e'; _loading = false; });
     }
   }
 
-  Future<void> _tryExtract() async {
+  Future<void> _tryExtract({int? myId}) async {
     if (_servers.isEmpty) return;
     final url = _servers[_selectedIndex]['url']!;
     if (!url.contains('mxdrop')) {
+      if (myId != null && _requestId != myId) return;
       setState(() { _directUrl = null; });
       return;
     }
+    if (myId != null && _requestId != myId) return;
     setState(() { _extracting = true; _directUrl = null; });
     try {
       final repo = ref.read(channelRepositoryProvider);
       final direct = await repo.extractVideoUrl(url);
+      if (myId != null && _requestId != myId) return;
       if (mounted) setState(() { _directUrl = direct; _extracting = false; });
     } catch (_) {
+      if (myId != null && _requestId != myId) return;
       if (mounted) setState(() { _extracting = false; });
     }
   }
 
   void _selectServer(int i) {
+    final myId = ++_requestId;
     setState(() {
       _selectedIndex = i;
       _directUrl = null;
     });
-    _tryExtract();
+    if (_requestId != myId) return;
+    _tryExtract(myId: myId);
   }
 
   Future<void> _playEpisode(Map<String, dynamic> ep) async {

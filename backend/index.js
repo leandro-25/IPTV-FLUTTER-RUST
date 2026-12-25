@@ -1,7 +1,7 @@
 const PORT = 8787;
 const M3U_URL = "https://iptv-org.github.io/iptv/countries/br.m3u";
 const PROXY_BASE = `http://127.0.0.1:${PORT}/proxy?url=`;
-let POBRE = "https://www.pobreflixtv.gold";
+let POBRE = process.env.SINAL_PLAY_POBRE_URL ?? "https://www.pobreflixtv.gold";
 const POBRE_TLDS = ["gold", "social", "singles", "uno", "ink", "bike", "one", "site", "cx", "tv", "cc", "to"];
 let pobreResolvedAt = 0;
 
@@ -42,8 +42,31 @@ function isPlaylist(ct, url) {
 }
 
 const AD_HOST = /(^|\.)((doubleclick|googlesyndication|googleadservices|adservice|popads|popcash|propellerads|adsterra|taboola|outbrain|onclick|adnxs|criteo|bet365|1xbet|casino)\.|(ads?\.|ad[sv]?\.|track\.|popup\.|pop\.))/i;
-function isAdUrl(u) {
-  try { return AD_HOST.test(new URL(u).hostname); } catch { return false; }
+function isPrivateHost(hostname) {
+  const h = hostname.toLowerCase();
+  if (h === "localhost" || h.endsWith(".localhost")) return true;
+  // IPv4
+  const m = h.match(/^(\\d{1,3})\\.(\\d{1,3})\\.(\\d{1,3})\\.(\\d{1,3})$/);
+  if (m) {
+    const [a, b] = [parseInt(m[1], 10), parseInt(m[2], 10)];
+    if (a === 127) return true;
+    if (a === 10) return true;
+    if (a === 172 && b >= 16 && b <= 31) return true;
+    if (a === 192 && b === 168) return true;
+    if (a === 169 && b === 254) return true;
+    if (a === 0) return true;
+  }
+  return false;
+}
+function isAllowedTarget(raw) {
+  try {
+    const u = new URL(raw);
+    if (u.protocol !== "http:" && u.protocol !== "https:") return false;
+    if (isPrivateHost(u.hostname)) return false;
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 // Cache do M3U (todos os canais) por 10 minutos.
@@ -143,8 +166,6 @@ async function verifyChannels(entries) {
       await Promise.all(batch.map(async (e) => {
         status[e.url] = await checkStreamStatus(e.url);
       }));
-      // publica parcial para o frontend ir atualizando
-      channelStatus = { ...channelStatus, ...status };
     }
     channelStatus = status;
     channelStatusAt = Date.now();
@@ -228,8 +249,10 @@ async function buildFilteredM3u(text) {
 }
 
 async function handleM3u() {
+  const url = new URL(req.url);
+  const force = url.searchParams.get("refresh") === "1";
   const now = Date.now();
-  if (cachedM3uText && (now - cachedM3uAt) < M3U_CACHE_TTL) {
+  if (!force && cachedM3uText && (now - cachedM3uAt) < M3U_CACHE_TTL) {
     // Dispara verificacao se status estiver velho, usando texto original cacheado.
     if (cachedM3uOriginal && !statusRunning && (now - channelStatusAt) > STATUS_TTL) {
       verifyChannels(parseM3uEntries(cachedM3uOriginal)).catch(() => {});
@@ -258,6 +281,7 @@ async function handleProxy(req) {
   const url = new URL(req.url);
   const target = url.searchParams.get("url");
   if (!target) return new Response("missing url", { status: 400 });
+  if (!isAllowedTarget(target)) return new Response("invalid url", { status: 400, headers: { "Access-Control-Allow-Origin": "*" } });
   if (isAdUrl(target)) return new Response("", { status: 204, headers: { "Access-Control-Allow-Origin": "*" } });
   const res = await fetchUpstream(target);
   const ct = res.headers.get("content-type") || "";
@@ -337,7 +361,7 @@ async function handleExtractVideo(req) {
   const embedUrl = url.searchParams.get("url");
   if (!embedUrl) return new Response("missing url", { status: 400 });
   if (!embedUrl.includes("mxdrop")) {
-    return new Response(JSON.stringify({ directUrl: null }), {
+    return new Response(JSON.stringify({ directUrl: null, reason: "no compatible server" }), {
       headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" },
     });
   }
@@ -347,15 +371,19 @@ async function handleExtractVideo(req) {
     const html = await res.text();
     const m = html.match(/<script>\s*MDCore\.ref.*?eval\(function.*?<\/script>/s);
     if (!m) {
-      return new Response(JSON.stringify({ directUrl: null }), { headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" } });
+      return new Response(JSON.stringify({ directUrl: null, reason: "no compatible server" }), { headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" } });
     }
-    const code = m[0].replace(/<\/?script>/g, "");
-    globalThis.MDCore = {};
-    // eslint-disable-next-line no-eval
-    eval(code);
-    let wurl = globalThis.MDCore && globalThis.MDCore.wurl;
+    const script = m[0];
+    // Extrai a URL direta por regex, sem executar codigo remoto.
+    let wurl = null;
+    const urlMatch = script.match(/https?:\/\/[^"'\s]+\.(?:mp4|m3u8|webm|mkv)(?:\?[^"'\s]*)?/i);
+    if (urlMatch) wurl = urlMatch[0];
     if (!wurl) {
-      return new Response(JSON.stringify({ directUrl: null }), { headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" } });
+      const wurlMatch = script.match(/wurl\s*[:=]\s*["']([^"']+)["']/i);
+      if (wurlMatch) wurl = wurlMatch[1];
+    }
+    if (!wurl) {
+      return new Response(JSON.stringify({ directUrl: null, reason: "extraction failed" }), { headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" } });
     }
     if (wurl.startsWith("//")) wurl = "https:" + wurl;
     try {
@@ -380,6 +408,7 @@ async function handleVideoProxy(req) {
   const url = new URL(req.url);
   const target = url.searchParams.get("url");
   if (!target) return new Response("missing url", { status: 400 });
+  if (!isAllowedTarget(target)) return new Response("invalid url", { status: 400, headers: { "Access-Control-Allow-Origin": "*" } });
   if (isAdUrl(target)) return new Response("", { status: 204, headers: { "Access-Control-Allow-Origin": "*" } });
   const idMatch = target.match(/\/([a-z0-9]+)\.mp4/i);
   const id = idMatch ? idMatch[1] : null;

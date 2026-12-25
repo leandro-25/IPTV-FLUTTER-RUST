@@ -12,7 +12,7 @@ class ChannelRepository {
   static const _dlKey = 'downloads';
 
   Future<List<Channel>> fetchChannels() async {
-    final res = await http.get(Uri.parse(_m3uUrl));
+    final res = await http.get(Uri.parse(_m3uUrl)).timeout(const Duration(seconds: 15));
     if (res.statusCode != 200) {
       throw Exception('Falha ao carregar M3U: ${res.statusCode}');
     }
@@ -21,7 +21,7 @@ class ChannelRepository {
 
   Future<Map<String, String>> fetchChannelStatus() async {
     try {
-      final res = await http.get(Uri.parse('http://127.0.0.1:8787/channelStatus'));
+      final res = await http.get(Uri.parse('http://127.0.0.1:8787/channelStatus')).timeout(const Duration(seconds: 15));
       if (res.statusCode != 200) return {};
       final data = jsonDecode(res.body) as Map<String, dynamic>;
       return data.map((k, v) => MapEntry(k, v.toString()));
@@ -55,7 +55,7 @@ class ChannelRepository {
   static const _movieBase = 'http://127.0.0.1:8787';
 
   Future<List<Movie>> fetchMovies({int page = 1}) async {
-    final res = await http.get(Uri.parse('$_movieBase/movies?page=$page'));
+    final res = await http.get(Uri.parse('$_movieBase/movies?page=$page')).timeout(const Duration(seconds: 15));
     if (res.statusCode != 200) throw Exception('Falha ao carregar filmes');
     final list = jsonDecode(res.body) as List;
     return list.map((e) => Movie(
@@ -68,7 +68,7 @@ class ChannelRepository {
   }
 
   Future<List<Movie>> fetchSeries({int page = 1}) async {
-    final res = await http.get(Uri.parse('$_movieBase/series?page=$page'));
+    final res = await http.get(Uri.parse('$_movieBase/series?page=$page')).timeout(const Duration(seconds: 15));
     if (res.statusCode != 200) throw Exception('Falha ao carregar séries');
     final list = jsonDecode(res.body) as List;
     return list.map((e) => Movie(
@@ -96,7 +96,7 @@ class ChannelRepository {
     if (genre.isNotEmpty) params['genre'] = genre;
     if (year.isNotEmpty) params['year'] = year;
     final uri = Uri.parse('$_movieBase/search').replace(queryParameters: params);
-    final res = await http.get(uri);
+    final res = await http.get(uri).timeout(const Duration(seconds: 15));
     if (res.statusCode != 200) throw Exception('Falha na busca');
     final list = jsonDecode(res.body) as List;
     return list.map((e) => Movie(
@@ -118,19 +118,19 @@ class ChannelRepository {
       'season': season.toString(),
       'audio': audio,
     });
-    final res = await http.get(uri);
+    final res = await http.get(uri).timeout(const Duration(seconds: 15));
     if (res.statusCode != 200) throw Exception('Falha seriesDetail');
     return jsonDecode(res.body) as Map<String, dynamic>;
   }
 
   Future<Map<String, dynamic>> fetchPlayerData(String id) async {
-    final res = await http.get(Uri.parse('$_movieBase/playerData?id=$id'));
+    final res = await http.get(Uri.parse('$_movieBase/playerData?id=$id')).timeout(const Duration(seconds: 15));
     if (res.statusCode != 200) throw Exception('Falha playerData');
     return jsonDecode(res.body) as Map<String, dynamic>;
   }
 
   Future<String?> extractVideoUrl(String embedUrl) async {
-    final res = await http.get(Uri.parse('$_movieBase/extractVideo?url=${Uri.encodeComponent(embedUrl)}'));
+    final res = await http.get(Uri.parse('$_movieBase/extractVideo?url=${Uri.encodeComponent(embedUrl)}')).timeout(const Duration(seconds: 15));
     if (res.statusCode != 200) return null;
     final data = jsonDecode(res.body) as Map<String, dynamic>;
     final direct = data['directUrl']?.toString();
