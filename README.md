@@ -1,6 +1,23 @@
-# IPTV-FLUTTER-RUST
+<div align="center">
 
-App IPTV Brasil construído com Flutter (Web + Android TV), com backend em Bun/Node e servidor SPA em Python. Agrega canais ao vivo, filmes, séries e guia EPG, com suporte a downloads e favoritos.
+# 📺 IPTV-FLUTTER-RUST
+
+**App IPTV Brasil — Flutter (Web + Android TV) com backend Bun e servidor SPA Python**
+
+![Flutter](https://img.shields.io/badge/Flutter-3.5+-02569B?logo=flutter&logoColor=white)
+![Dart](https://img.shields.io/badge/Dart-3.x-0175C2?logo=dart&logoColor=white)
+![Bun](https://img.shields.io/badge/Bun-runtime-000000?logo=bun&logoColor=white)
+![Python](https://img.shields.io/badge/Python-3.x-3776AB?logo=python&logoColor=white)
+![Platform](https://img.shields.io/badge/Platform-Web%20%7C%20Android%20TV-success)
+![License](https://img.shields.io/badge/License-MIT-lightgrey)
+
+</div>
+
+---
+
+## 📋 Sobre o projeto
+
+Aplicativo IPTV para o Brasil com canais ao vivo, filmes, séries e guia de programação (EPG). Frontend em Flutter (Web + Android TV), backend em Bun (proxy IPTV + resolução de fontes) e servidor SPA em Python.
 
 ## ✨ Funcionalidades
 
@@ -12,19 +29,24 @@ App IPTV Brasil construído com Flutter (Web + Android TV), com backend em Bun/N
 - 🖼️ Proxy de imagens e conteúdo
 - 📱 Interface adaptada para TV (navegação por controle remoto)
 
-## 🧱 Tecnologias
+## 🛠️ Tecnologias
 
-- **Frontend:** Flutter (Dart), Riverpod, GoRouter, media_kit, video_player
-- **Backend:** Bun/Node.js (proxy IPTV + resolução de fontes)
-- **Web:** Python SPA server (porta 8093)
-- **Plataformas:** Web, Android TV
+| Camada | Stack |
+|--------|-------|
+| Frontend | Flutter, Dart, Riverpod, GoRouter, media_kit, video_player |
+| Backend | Bun / Node.js (proxy IPTV) |
+| Web | Python SPA server (porta 8093) |
+| Plataformas | Web, Android TV |
 
-## 📁 Estrutura
+## 📁 Estrutura de pastas
 
 ```
 IPTV-FLUTTER-RUST/
 ├── backend/          # Servidor Bun (proxy IPTV, porta 8787)
 ├── frontend/         # App Flutter (Web + Android)
+│   ├── lib/
+│   ├── android/
+│   └── web/
 ├── spa_server.py     # Servidor SPA para build web
 ├── start.bat         # Inicialização no Windows
 └── RELATORIO_AUDITORIA.md
@@ -72,14 +94,23 @@ flutter build apk
 
 Execute `start.bat`, que inicia backend, servidor web e abre o navegador.
 
+## 🗺️ Roadmap
+
+- [x] Player HLS Web + Android
+- [x] Catálogo de filmes e séries
+- [x] EPG
+- [ ] Tema escuro/claro
+- [ ] Suporte a múltiplas playlists
+- [ ] Notificações de programas
+
 ## 📸 Preview
 
 ![Preview](frontend/preview_movies.png)
 
 ## 📄 Licença
 
-Uso pessoal/educacional. Sem licença definida.
+Uso pessoal/educacional.
 
 ## 👤 Autor
 
-leandro-25
+**leandro-25** — [github.com/leandro-25](https://github.com/leandro-25)
